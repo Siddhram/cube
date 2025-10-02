@@ -1,0 +1,278 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Rubik's Cube </title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background: #f3f4f6; color: #111; }
+    #controls { margin-bottom: 12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+    button { padding:6px 10px; border-radius:6px; border:1px solid #999; background:#fff; cursor:pointer; }
+    button:active { transform: translateY(1px); }
+    .moves { display:flex; gap:6px; flex-wrap:wrap; }
+    #display { display:flex; gap:20px; align-items:flex-start; }
+    #svgWrap { border:1px solid #ddd; padding:10px; background:#fff; border-radius:6px; }
+    #log { width:420px; max-height:600px; overflow:auto; border:1px solid #ddd; padding:10px; background:#fff; border-radius:6px;}
+    .step { margin-bottom:10px; border-bottom:1px dashed #eee; padding-bottom:8px; }
+    .small { font-size:12px; color:#555; }
+    .moveBtn { min-width:34px; text-align:center; }
+    .faceRow { display:flex; gap:3px; margin-bottom:3px; }
+    .faceCell { width:18px; height:18px; border:1px solid #bbb; box-sizing:border-box; }
+  </style>
+</head>
+<body>
+  <h2>Rubik's Cube — OOP representation, manual rotations, scramble & solver</h2>
+  <div id="controls">
+    <button id="scrambleBtn">Generate Scramble</button>
+    <button id="solveBtn">Solve (reverse scramble)</button>
+    <button id="clearLog">Clear Steps</button>
+    <div class="moves">
+      <div>
+        <strong>Manual moves:</strong>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+          <button class="moveBtn" data-move="U">U</button>
+          <button class="moveBtn" data-move="U'">U'</button>
+          <button class="moveBtn" data-move="D">D</button>
+          <button class="moveBtn" data-move="D'">D'</button>
+          <button class="moveBtn" data-move="L">L</button>
+          <button class="moveBtn" data-move="L'">L'</button>
+          <button class="moveBtn" data-move="R">R</button>
+          <button class="moveBtn" data-move="R'">R'</button>
+          <button class="moveBtn" data-move="F">F</button>
+          <button class="moveBtn" data-move="F'">F'</button>
+          <button class="moveBtn" data-move="B">B</button>
+          <button class="moveBtn" data-move="B'">B'</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="display">
+    <div id="svgWrap"></div>
+    <div id="log"><em>Steps will appear here...</em></div>
+  </div>
+
+<script>
+class Cube {
+  constructor() {
+    this.faces = [
+      Array(9).fill('w'),
+      Array(9).fill('r'),
+      Array(9).fill('g'),
+      Array(9).fill('y'),
+      Array(9).fill('o'),
+      Array(9).fill('b')
+    ];
+  }
+  toArray() { return [].concat(...this.faces); }
+  static rotateFaceCW(faceArr) {
+    return [
+      faceArr[6], faceArr[3], faceArr[0],
+      faceArr[7], faceArr[4], faceArr[1],
+      faceArr[8], faceArr[5], faceArr[2]
+    ];
+  }
+  moveBase(m) {
+    const f = this.faces.map(arr => arr.slice());
+    switch(m) {
+      case 'U':
+        this.faces[0] = Cube.rotateFaceCW(f[0]);
+        [this.faces[2][0],this.faces[2][1],this.faces[2][2]] = [f[1][0],f[1][1],f[1][2]];
+        [this.faces[1][0],this.faces[1][1],this.faces[1][2]] = [f[5][0],f[5][1],f[5][2]];
+        [this.faces[5][0],this.faces[5][1],this.faces[5][2]] = [f[4][0],f[4][1],f[4][2]];
+        [this.faces[4][0],this.faces[4][1],this.faces[4][2]] = [f[2][0],f[2][1],f[2][2]];
+        break;
+      case 'D':
+        this.faces[3] = Cube.rotateFaceCW(f[3]);
+        [this.faces[2][6],this.faces[2][7],this.faces[2][8]] = [f[4][6],f[4][7],f[4][8]];
+        [this.faces[4][6],this.faces[4][7],this.faces[4][8]] = [f[5][6],f[5][7],f[5][8]];
+        [this.faces[5][6],this.faces[5][7],this.faces[5][8]] = [f[1][6],f[1][7],f[1][8]];
+        [this.faces[1][6],this.faces[1][7],this.faces[1][8]] = [f[2][6],f[2][7],f[2][8]];
+        break;
+      case 'R':
+        this.faces[1] = Cube.rotateFaceCW(f[1]);
+        [this.faces[2][2],this.faces[2][5],this.faces[2][8]] = [f[0][2],f[0][5],f[0][8]];
+        [this.faces[3][2],this.faces[3][5],this.faces[3][8]] = [f[2][2],f[2][5],f[2][8]];
+        [this.faces[5][6],this.faces[5][3],this.faces[5][0]] = [f[3][8],f[3][5],f[3][2]];
+        [this.faces[0][2],this.faces[0][5],this.faces[0][8]] = [f[5][6],f[5][3],f[5][0]];
+        break;
+      case 'L':
+        this.faces[4] = Cube.rotateFaceCW(f[4]);
+        [this.faces[2][0],this.faces[2][3],this.faces[2][6]] = [f[3][0],f[3][3],f[3][6]];
+        [this.faces[0][0],this.faces[0][3],this.faces[0][6]] = [f[2][0],f[2][3],f[2][6]];
+        [this.faces[5][8],this.faces[5][5],this.faces[5][2]] = [f[0][0],f[0][3],f[0][6]];
+        [this.faces[3][0],this.faces[3][3],this.faces[3][6]] = [f[5][8],f[5][5],f[5][2]];
+        break;
+      case 'F':
+        this.faces[2] = Cube.rotateFaceCW(f[2]);
+        [this.faces[0][6],this.faces[0][7],this.faces[0][8]] = [f[4][8],f[4][5],f[4][2]];
+        [this.faces[1][0],this.faces[1][3],this.faces[1][6]] = [f[0][6],f[0][7],f[0][8]];
+        [this.faces[3][0],this.faces[3][1],this.faces[3][2]] = [f[1][6],f[1][3],f[1][0]];
+        [this.faces[4][8],this.faces[4][5],this.faces[4][2]] = [f[3][0],f[3][1],f[3][2]];
+        break;
+      case 'B':
+        this.faces[5] = Cube.rotateFaceCW(f[5]);
+        [this.faces[0][0],this.faces[0][1],this.faces[0][2]] = [f[1][2],f[1][5],f[1][8]];
+        [this.faces[4][0],this.faces[4][3],this.faces[4][6]] = [f[0][2],f[0][1],f[0][0]];
+        [this.faces[3][6],this.faces[3][7],this.faces[3][8]] = [f[4][6],f[4][3],f[4][0]];
+        [this.faces[1][2],this.faces[1][5],this.faces[1][8]] = [f[3][8],f[3][7],f[3][6]];
+        break;
+      default:
+        throw new Error('Unknown base move: ' + m);
+    }
+  }
+  move(moveStr) {
+    if (!moveStr || moveStr.length === 0) return;
+    const base = moveStr[0].toUpperCase();
+    if (moveStr.endsWith("2")) {
+      this.moveBase(base);
+      this.moveBase(base);
+    } else if (moveStr.endsWith("'")) {
+      this.moveBase(base);
+      this.moveBase(base);
+      this.moveBase(base);
+    } else {
+      this.moveBase(base);
+    }
+  }
+  applyMoves(seq) { seq.forEach(m => this.move(m)); }
+  toColorString() { return this.toArray().join(''); }
+  clone() {
+    const c = new Cube();
+    c.faces = this.faces.map(face => face.slice());
+    return c;
+  }
+}
+function generateScramble(n = 25) {
+  const faces = ['U','D','L','R','F','B'];
+  const suffix = ['', "'", '2'];
+  const seq = [];
+  let prev = null;
+  for (let i=0;i<n;i++){
+    let pick;
+    do { pick = faces[Math.floor(Math.random()*faces.length)]; } while (pick === prev);
+    prev = pick;
+    const suf = suffix[Math.floor(Math.random()*suffix.length)];
+    seq.push(pick + suf);
+  }
+  return seq;
+}
+function getCubeSvg(colorString) {
+  const map = { w:'#ffffff', r:'#ff3b30', g:'#34c759', y:'#ffd60a', o:'#ff9500', b:'#007aff' };
+  const s = colorString || 'w'.repeat(54);
+  const faces = [];
+  for (let i=0;i<6;i++){ faces.push(s.slice(i*9, i*9+9).split('')); }
+  const wrap = document.createElement('div');
+  wrap.style.display = 'inline-block';
+  function faceDiv(faceIdx) {
+    const face = faces[faceIdx];
+    const container = document.createElement('div');
+    container.style.display = 'inline-block';
+    container.style.margin = '2px 6px';
+    for (let r=0;r<3;r++){
+      const row = document.createElement('div');
+      row.className = 'faceRow';
+      row.style.display = 'flex';
+      row.style.gap = '3px';
+      for (let c=0;c<3;c++){
+        const idx = r*3 + c;
+        const cell = document.createElement('div');
+        cell.className = 'faceCell';
+        cell.style.width = '24px';
+        cell.style.height = '24px';
+        cell.style.border = '1px solid #999';
+        const letter = face[idx];
+        cell.style.background = map[letter] || '#777';
+        row.appendChild(cell);
+      }
+      container.appendChild(row);
+    }
+    return container;
+  }
+  const net = document.createElement('div');
+  const uRow = document.createElement('div');
+  uRow.style.display = 'flex';
+  uRow.style.justifyContent = 'center';
+  uRow.appendChild(faceDiv(0));
+  net.appendChild(uRow);
+  const mid = document.createElement('div');
+  mid.style.display = 'flex';
+  mid.style.gap = '6px';
+  mid.appendChild(faceDiv(4));
+  mid.appendChild(faceDiv(2));
+  mid.appendChild(faceDiv(1));
+  mid.appendChild(faceDiv(5));
+  net.appendChild(mid);
+  const dRow = document.createElement('div');
+  dRow.style.display = 'flex';
+  dRow.style.justifyContent = 'center';
+  dRow.appendChild(faceDiv(3));
+  net.appendChild(dRow);
+  wrap.appendChild(net);
+  return wrap;
+}
+const cube = new Cube();
+let scrambleSequence = [];
+const svgWrap = document.getElementById('svgWrap');
+const log = document.getElementById('log');
+function renderCubeAndLogStep(moveText) {
+  svgWrap.innerHTML = '';
+  svgWrap.appendChild(getCubeSvg(cube.toColorString()));
+  const stepDiv = document.createElement('div');
+  stepDiv.className = 'step';
+  const m = document.createElement('div');
+  m.innerHTML = `<strong>${moveText}</strong>`;
+  const small = document.createElement('div');
+  small.className = 'small';
+  small.innerHTML = `<pre style="margin:6px 0 0 0; font-family:monospace;">${cube.toColorString()}</pre>`;
+  stepDiv.appendChild(m);
+  stepDiv.appendChild(small);
+  log.insertBefore(stepDiv, log.firstChild);
+}
+renderCubeAndLogStep('Initial (solved)');
+document.getElementById('scrambleBtn').addEventListener('click', () => {
+  cube.faces = [
+    Array(9).fill('w'),
+    Array(9).fill('r'),
+    Array(9).fill('g'),
+    Array(9).fill('y'),
+    Array(9).fill('o'),
+    Array(9).fill('b')
+  ];
+  scrambleSequence = generateScramble(25);
+  log.innerHTML = '';
+  renderCubeAndLogStep('Start (solved)');
+  scrambleSequence.forEach((m, idx) => {
+    cube.move(m);
+    renderCubeAndLogStep('Scramble ' + (idx+1) + ': ' + m);
+  });
+  renderCubeAndLogStep('Scramble complete: ' + scrambleSequence.join(' '));
+});
+document.getElementById('solveBtn').addEventListener('click', async () => {
+  if (!scrambleSequence || scrambleSequence.length === 0) {
+    alert('No scramble generated. Generate scramble first (click "Generate Scramble").');
+    return;
+  }
+  const inv = scrambleSequence.slice().reverse().map(m => inverseMove(m));
+  renderCubeAndLogStep('Begin solve using inverse moves (' + inv.length + ' moves)');
+  inv.forEach((m,idx) => {
+    cube.move(m);
+    renderCubeAndLogStep('Solve step ' + (idx+1) + ': ' + m);
+  });
+  renderCubeAndLogStep('Solved!');
+});
+document.getElementById('clearLog').addEventListener('click', () => { log.innerHTML = ''; });
+document.querySelectorAll('.moveBtn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const m = btn.dataset.move;
+    cube.move(m);
+    renderCubeAndLogStep('Manual: ' + m);
+  });
+});
+function inverseMove(m) {
+  if (m.endsWith("2")) return m;
+  if (m.endsWith("'")) return m.slice(0,-1);
+  return m + "'";
+}
+</script>
+</body>
+</html>
